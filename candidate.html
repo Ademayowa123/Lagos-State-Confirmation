@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Practice exam</title>
+
+  <!-- Tab icon -->
+  <link rel="icon" type="image/png" href="assets/images/lagos-logo.png">
+  <link rel="apple-touch-icon" href="assets/images/lagos-logo.png">
+
+  <!-- Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Styles (compiled from assets/scss/style.scss) -->
+  <link rel="stylesheet" href="assets/scss/style.css">
+
+  <!-- Supabase library -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
+</head>
+
+<body>
+
+  <!-- ===== Header ===== -->
+  <div class="top">
+    <div class="brand">
+      <img class="logo" src="assets/images/lagos-logo.png" alt="Lagos State logo" height="36"
+        onerror="this.style.display='none'">
+      <strong>Confirmation Exam Practice</strong>
+    </div>
+
+    <div class="right">
+      <span id="who"></span>
+      <span id="timer" class="timer"></span>
+      <button onclick="logout()">Log out</button>
+    </div>
+  </div>
+
+  <!-- ===== Page content (drawn by candidate.js) ===== -->
+  <div class="wrap" id="view">
+    <p class="muted">Loading...</p>
+  </div>
+
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/candidate.js"></script>
+</body>
+</html>

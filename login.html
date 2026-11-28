@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in</title>
+
+  <!-- Tab icon -->
+  <link rel="icon" type="image/png" href="assets/images/lagos-logo.png">
+  <link rel="apple-touch-icon" href="assets/images/lagos-logo.png">
+
+  <!-- Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Styles (compiled from assets/scss/style.scss) -->
+  <link rel="stylesheet" href="assets/scss/style.css">
+
+  <!-- Supabase library -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
+</head>
+
+<body>
+
+  <div class="auth">
+    <div class="card">
+      <img class="logo" src="assets/images/lagos-logo.png" alt="Lagos State logo" height="76"
+        onerror="this.style.display='none'">
+      <h2 style="text-align:center">Welcome back</h2>
+      <p class="sub" style="text-align:center">Log in to continue your practice.</p>
+
+      <form id="f">
+        <label for="u">Username</label>
+        <input id="u" autocomplete="username" required>
+
+        <label for="p">Password</label>
+        <input id="p" type="password" autocomplete="current-password" required>
+
+        <div id="err" class="err" style="display:none"></div>
+        <button id="go">Log in</button>
+      </form>
+
+      <p style="text-align:center;margin:18px 0 0"><a href="index.html">&larr; Back to home</a></p>
+    </div>
+  </div>
+
+  <script src="assets/js/app.js"></script>
+  <script>
+    // Already logged in? Go straight to the right page.
+    (async () => {
+      const p = await getProfile();
+      if (p) location.href = homeFor(p.role);
+    })();
+
+    // Log in
+    $("f").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const err = $("err");
+      const go = $("go");
+      err.style.display = "none";
+      go.disabled = true;
+      go.textContent = "Logging in...";
+
+      // Shows a message under the password box and re-enables the button
+      const show = (m) => {
+        err.textContent = m;
+        err.style.display = "block";
+        go.disabled = false;
+        go.textContent = "Log in";
+      };
+
+      // Sign in
+      let res;
+      try {
+        res = await sb.auth.signInWithPassword({ email: toEmail($("u").value), password: $("p").value });
+      } catch (x) {
+        return show("Could not reach the server. Check SUPABASE_URL and SUPABASE_ANON_KEY in assets/js/app.js.");
+      }
+
+      if (res.error) {
+        return show(
+          res.error.message === "Invalid login credentials"
+            ? "That username or password isn't right."
+            : res.error.message
+        );
+      }
+
+      // The login must have a profile row (it says whether this is an admin or a candidate)
+      const p = await getProfile();
+      if (!p) {
+        await sb.auth.signOut();
+        return show("This login exists but has no profile yet. Ask the administrator.");
+      }
+
+      location.href = homeFor(p.role);
+    });
+  </script>
+</body>
+</html>

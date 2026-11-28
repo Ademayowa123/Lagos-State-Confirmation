@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin</title>
+
+  <!-- Tab icon -->
+  <link rel="icon" type="image/png" href="assets/images/lagos-logo.png">
+  <link rel="apple-touch-icon" href="assets/images/lagos-logo.png">
+
+  <!-- Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Styles (compiled from assets/scss/style.scss) -->
+  <link rel="stylesheet" href="assets/scss/style.css">
+  <!-- Excel / CSV reader, used by the question import -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Supabase library -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
+</head>
+
+<body>
+
+  <!-- ===== Header ===== -->
+  <div class="top">
+    <div class="brand">
+      <img class="logo" src="assets/images/lagos-logo.png" alt="Lagos State logo" height="36"
+        onerror="this.style.display='none'">
+      <strong>Admin</strong>
+    </div>
+
+    <div class="right">
+      <span id="who"></span>
+      <button onclick="logout()">Log out</button>
+    </div>
+  </div>
+
+  <!-- ===== Tabs and page content (drawn by admin.js) ===== -->
+  <div class="wrap">
+    <div class="tabs" id="tabs">
+      <button data-t="candidates" class="on">Candidates</button>
+      <button data-t="questions">Questions</button>
+      <button data-t="results">Results</button>
+      <button data-t="settings">Settings</button>
+    </div>
+
+    <div id="pane"></div>
+  </div>
+
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/admin.js"></script>
+</body>
+</html>
