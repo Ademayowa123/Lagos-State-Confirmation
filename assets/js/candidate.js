@@ -29,7 +29,9 @@ const view = $("view");
   me = await requireRole("candidate");
   if (!me) return;
 
-  $("who").textContent = me.full_name;
+  $("who").innerHTML = `
+    <div class="avatar sm">${esc(initials(me.full_name))}</div>
+    <strong>${esc(me.full_name)}</strong>`;
   home();
 })();
 
@@ -341,14 +343,26 @@ async function finish(timeUp) {
 
 /* ---------- 8. Result and review ---------- */
 
+let reviewOpen = false;            // is the detailed feedback showing?
+let reviewSec = "all";             // section filter: "all" or a section key
+let reviewStatus = "all";          // category filter: all | correct | wrong | unanswered
+
+const ICON_DOC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>`;
+const ICON_CHEV = `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
+
 function showResult() {
   $("timer").textContent = "";
   const sc = attempt.scores;
 
+  // Start every review collapsed, showing everything
+  reviewOpen = false;
+  reviewSec = "all";
+  reviewStatus = "all";
+
   view.innerHTML = `
     <!-- Total score -->
     <div class="card hero-score">
-      <div class="ring" style="--p:${pct(sc.total)}"><div>${pct(sc.total)}%</div></div>
+      <div class="ring ${band(pct(sc.total))}" style="--p:${pct(sc.total)}"><div>${pct(sc.total)}%</div></div>
       <div class="big">${sc.total.correct} / ${sc.total.total}</div>
       <div class="muted">Your score</div>
     </div>
@@ -359,30 +373,113 @@ function showResult() {
         <div class="card">
           <h3 style="margin-top:0">${s.label}</h3>
           <div class="big" style="font-size:1.4rem">${sc[s.key] ? sc[s.key].correct + " / " + sc[s.key].total : "-"}</div>
-          <div class="bar" style="margin-top:10px"><i style="width:${pct(sc[s.key])}%"></i></div>
+          <div class="bar ${band(pct(sc[s.key]))}" style="margin-top:10px"><i style="width:${pct(sc[s.key])}%"></i></div>
         </div>`).join("")}
     </div>
 
     <div class="card"><button onclick="home()">Back to home</button></div>
 
-    <!-- Every question with the correct answer -->
-    ${SECTIONS.map((s) => `
-      <div class="card">
-        <h3 style="margin-top:0">${s.label}: review</h3>
-        ${qs(s.key).map((q, i) => {
-          const mine = answers[q.id];
-          return `
-            <div class="q">
-              <strong>${i + 1}. ${esc(q.question)}</strong>
-              ${q.options.map((o, j) => `
-                <div class="opt ${j === q.correct_index ? "right" : j === mine ? "wrong" : ""}">
-                  <span>${"ABCD"[j]}. ${esc(o)}${j === mine ? " (your answer)" : ""}</span>
-                </div>`).join("")}
-              ${mine === undefined ? `<div class="expl">Not answered.</div>` : ""}
-              ${q.explanation ? `<div class="expl">${esc(q.explanation)}</div>` : ""}
-            </div>`;
-        }).join("") || `<p class="muted">No questions.</p>`}
-      </div>`).join("")}`;
+    <!-- Detailed feedback: collapsed until the candidate opens it -->
+    <div id="review"></div>`;
 
+  renderReview();
   window.scrollTo(0, 0);
+}
+
+// Every question of the attempt, with how the candidate did on it
+function reviewItems() {
+  const items = [];
+
+  SECTIONS.forEach((s) => {
+    qs(s.key).forEach((q, i) => {
+      const mine = answers[q.id];
+      const status = mine === undefined ? "unanswered" : mine === q.correct_index ? "correct" : "wrong";
+      items.push({ q, sec: s, n: i + 1, mine, status });
+    });
+  });
+
+  return items;
+}
+
+// Draws the toggle button and, when open, the filters and the questions
+function renderReview() {
+  const all = reviewItems();
+
+  let html = `
+    <button class="review-toggle ${reviewOpen ? "open" : ""}" onclick="toggleReview()">
+      ${ICON_DOC}
+      <span>${reviewOpen ? "Collapse Detailed Feedback" : `Show All ${all.length} Questions Feedback`}</span>
+      ${ICON_CHEV}
+    </button>`;
+
+  if (reviewOpen) {
+    // Questions in the chosen section, then in the chosen category
+    const inSec = all.filter((x) => reviewSec === "all" || x.sec.key === reviewSec);
+    const count = (st) => inSec.filter((x) => x.status === st).length;
+    const shown = inSec.filter((x) => reviewStatus === "all" || x.status === reviewStatus);
+
+    const sectionChips = [["all", `All Sections (${all.length})`]].concat(
+      SECTIONS.map((s) => [s.key, `${s.label} (${all.filter((x) => x.sec.key === s.key).length})`])
+    );
+
+    const statusChips = [
+      ["all", `All Questions (${inSec.length})`],
+      ["correct", `&#10003; Answered Correctly (${count("correct")})`],
+      ["wrong", `&#10007; Missed / Incorrect (${count("wrong")})`],
+      ["unanswered", `&#9888; Unanswered (${count("unanswered")})`],
+    ];
+
+    const label = { correct: "Correct", wrong: "Incorrect", unanswered: "Unanswered" };
+    const badge = { correct: "done", wrong: "bad", unanswered: "prog" };
+
+    html += `
+      <div class="card review-card">
+        <h3 style="margin-top:0">Complete Examination Question Feedback</h3>
+        <p class="muted">Detailed breakdown of all ${all.length} questions. See what you answered correctly, what you missed with the correct choice, and what you left unanswered.</p>
+
+        <div class="muted small">Section</div>
+        <div class="fchips">
+          ${sectionChips.map(([key, text]) => `
+            <button class="fchip ${reviewSec === key ? "on" : ""}" onclick="setReviewSec('${key}')">${text}</button>`).join("")}
+        </div>
+
+        <div class="muted small">Category</div>
+        <div class="fchips">
+          ${statusChips.map(([key, text]) => `
+            <button class="fchip ${reviewStatus === key ? "on" : ""}" onclick="setReviewStatus('${key}')">${text}</button>`).join("")}
+        </div>
+
+        ${shown.map((x) => `
+          <div class="q">
+            <div class="rv-meta">
+              <span class="badge ${badge[x.status]}">${label[x.status]}</span>
+              <span class="muted small">${x.sec.label} &middot; Question ${x.n}</span>
+            </div>
+            <strong>${esc(x.q.question)}</strong>
+            ${x.q.options.map((o, j) => `
+              <div class="opt ${j === x.q.correct_index ? "right" : j === x.mine ? "wrong" : ""}">
+                <span>${"ABCD"[j]}. ${esc(o)}${j === x.mine ? " (your answer)" : ""}</span>
+              </div>`).join("")}
+            ${x.q.explanation ? `<div class="expl">${esc(x.q.explanation)}</div>` : ""}
+          </div>`).join("") || `<p class="muted">No questions match this filter.</p>`}
+      </div>`;
+  }
+
+  $("review").innerHTML = html;
+}
+
+function toggleReview() {
+  reviewOpen = !reviewOpen;
+  renderReview();
+  if (reviewOpen) $("review").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function setReviewSec(key) {
+  reviewSec = key;
+  renderReview();
+}
+
+function setReviewStatus(st) {
+  reviewStatus = st;
+  renderReview();
 }

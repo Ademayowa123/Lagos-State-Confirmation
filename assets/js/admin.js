@@ -65,10 +65,6 @@ async function callManage(body) {
 let candList = [];                 // all candidate profiles
 let candStats = {};                // { candidateId: { n: attempts, best: bestPercent } }
 
-// "Ade Bola Johnson" -> "AB"
-const initials = (n) =>
-  n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-
 // Draws the tab: the add form, then the list
 async function candidates() {
   pane.innerHTML = `
@@ -147,7 +143,10 @@ function renderCandidates() {
               ? `<b>${s.n}</b> attempt${s.n > 1 ? "s" : ""} &nbsp;<span class="badge done">Best ${s.best}%</span>`
               : `No attempts yet`}</div>
 
-            <button class="ghost" onclick="resetPw('${c.user_id}')">Reset password</button>
+            <div class="cactions">
+              <button class="ghost" onclick="resetPw('${c.user_id}')">Reset password</button>
+              <button class="ghost del" onclick="deleteCandidate('${c.user_id}')">Delete</button>
+            </div>
           </div>`;
       }).join("")
     : `<p class="muted empty">${candList.length ? "No candidates match your search." : "No candidates yet. Add some above."}</p>`;
@@ -276,6 +275,27 @@ async function resetPw(id) {
       { label: "Done", value: true },
     ],
   });
+}
+
+
+// Deletes a candidate: their login, profile and every exam result
+async function deleteCandidate(id) {
+  const c = candList.find((x) => x.user_id === id) || {};
+
+  const ok = await confirmBox(
+    `Delete ${c.full_name || "this candidate"}? Their login and all of their exam results will be permanently deleted. This can't be undone.`,
+    { title: "Delete candidate", confirmText: "Delete", danger: true }
+  );
+  if (!ok) return;
+
+  try {
+    await callManage({ action: "delete", userId: id });
+  } catch (e) {
+    await alertBox(e.message, { title: "Could not delete" });
+    return;
+  }
+
+  loadCandidates();
 }
 
 

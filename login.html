@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Log in</title>
 
+  <!-- Theme (light / dark) - runs first so the page never flashes the wrong colours -->
+  <script src="assets/js/theme.js"></script>
+
   <!-- Tab icon -->
   <link rel="icon" type="image/png" href="assets/images/lagos-logo.png">
   <link rel="apple-touch-icon" href="assets/images/lagos-logo.png">
@@ -22,6 +25,18 @@
 </head>
 
 <body>
+
+  <!-- Top left: who the site is for -->
+  <div class="brand-corner">
+    <div class="brand">
+      <img class="logo" src="assets/images/lagos-logo.png" alt="Lagos State logo" height="36"
+          onerror="this.style.display='none'">
+      <div class="brand-text">
+        <strong>Mr. Falana OBALOLUWA</strong>
+        <span>LASG Confirmation</span>
+      </div>
+    </div>
+  </div>
 
   <div class="auth">
     <div class="card">

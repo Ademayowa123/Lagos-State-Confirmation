@@ -53,6 +53,13 @@ const toEmail = (id) => {
   return id.includes("@") ? id : `${id}@${AUTH_DOMAIN}`;
 };
 
+// "Ade Bola Johnson" -> "AB"
+const initials = (n) =>
+  n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+
+// Colour band for a percentage score: red, yellow, almost green, green
+const band = (p) => (p >= 75 ? "green" : p >= 60 ? "lime" : p >= 40 ? "yellow" : "red");
+
 const homeFor = (role) => (role === "admin" ? "admin.html" : "candidate.html");
 
 
