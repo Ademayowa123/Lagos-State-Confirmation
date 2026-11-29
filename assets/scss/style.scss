@@ -231,6 +231,78 @@ h1, h2, h3 {
 }
 
 
+// ---------- Exam bar (name, progress, timer) ----------
+// Header and exam bar are pinned to the top together
+.sticky-head {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.exambar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px clamp(12px, 3vw, 28px);
+  background: $surface;
+  border-bottom: 1px solid $line;
+
+  &[hidden] {
+    display: none;
+  }
+
+  .count {
+    margin-left: auto;
+    font-size: .85rem;
+    font-weight: 600;
+    color: $mute;
+  }
+}
+
+// While an exam is open: no Log out and no name in the header
+.in-exam .top {
+  .logout,
+  #who {
+    display: none;
+  }
+}
+
+// ---------- Submit summary (answered / unanswered per section) ----------
+.sum {
+  margin-top: 14px;
+  overflow: hidden;
+  font-size: .9rem;
+  border: 1px solid $line;
+  border-radius: 12px;
+}
+
+.sum-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 14px;
+  color: $ink;
+
+  &:nth-child(even) {
+    background: $soft;
+  }
+}
+
+.sum-total {
+  font-weight: 700;
+  border-top: 1px solid $line;
+}
+
+.sum-ok {
+  color: $link;
+}
+
+.sum-warn {
+  color: $warn-text;
+}
+
+
 // ---------- Brand block (top left: logo, name, subtitle) ----------
 .brand-text {
   min-width: 0;
@@ -1471,6 +1543,21 @@ button.ghost.del {
   // Phones: keep the avatar, drop the name to save room
   .who strong {
     display: none;
+  }
+
+  .exambar {
+    .who strong {
+      display: block;
+      max-width: 46vw;
+    }
+
+    .count {
+      display: none;
+    }
+
+    .timer {
+      margin-left: auto;
+    }
   }
 
   .top {

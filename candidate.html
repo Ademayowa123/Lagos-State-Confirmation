@@ -26,22 +26,32 @@
 
 <body>
 
-  <!-- ===== Header ===== -->
-  <div class="top">
-    <div class="brand">
-      <img class="logo" src="assets/images/lagos-logo.png" alt="Lagos State logo" height="36"
-        onerror="this.style.display='none'">
-      <div class="brand-text">
-        <strong>Mr. Falana OBALOLUWA</strong>
-        <span>LASG Confirmation</span>
+  <!-- ===== Header + exam bar (they stay pinned to the top together) ===== -->
+  <div class="sticky-head">
+
+    <div class="top">
+      <div class="brand">
+        <img class="logo" src="assets/images/lagos-logo.png" alt="Lagos State logo" height="36"
+          onerror="this.style.display='none'">
+        <div class="brand-text">
+          <strong>Mr. Falana OBALOLUWA</strong>
+          <span>LASG Confirmation</span>
+        </div>
+      </div>
+
+      <div class="right">
+        <div id="who" class="who"></div>
+        <button class="logout" onclick="logout()">Log out</button>
       </div>
     </div>
 
-    <div class="right">
-      <div id="who" class="who"></div>
+    <!-- Only shown while an exam is open: candidate, progress and timer -->
+    <div id="exambar" class="exambar" hidden>
+      <div id="examwho" class="who"></div>
+      <span id="examcount" class="count"></span>
       <span id="timer" class="timer"></span>
-      <button onclick="logout()">Log out</button>
     </div>
+
   </div>
 
   <!-- ===== Page content (drawn by candidate.js) ===== -->

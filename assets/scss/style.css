@@ -160,6 +160,68 @@ h1, h2, h3 {
   font-size: 0.78rem;
 }
 
+.sticky-head {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.exambar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px clamp(12px, 3vw, 28px);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.exambar[hidden] {
+  display: none;
+}
+.exambar .count {
+  margin-left: auto;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--mute);
+}
+
+.in-exam .top .logout,
+.in-exam .top #who {
+  display: none;
+}
+
+.sum {
+  margin-top: 14px;
+  overflow: hidden;
+  font-size: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.sum-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 14px;
+  color: var(--ink);
+}
+.sum-row:nth-child(even) {
+  background: var(--soft);
+}
+
+.sum-total {
+  font-weight: 700;
+  border-top: 1px solid var(--line);
+}
+
+.sum-ok {
+  color: var(--link);
+}
+
+.sum-warn {
+  color: var(--warn-text);
+}
+
 .brand-text {
   min-width: 0;
   line-height: 1.2;
@@ -1252,6 +1314,16 @@ button.ghost.del:hover {
 @media (max-width: 560px) {
   .who strong {
     display: none;
+  }
+  .exambar .who strong {
+    display: block;
+    max-width: 46vw;
+  }
+  .exambar .count {
+    display: none;
+  }
+  .exambar .timer {
+    margin-left: auto;
   }
   .top {
     padding: 8px 12px;

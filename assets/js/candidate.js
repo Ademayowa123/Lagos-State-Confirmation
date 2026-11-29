@@ -29,9 +29,11 @@ const view = $("view");
   me = await requireRole("candidate");
   if (!me) return;
 
-  $("who").innerHTML = `
+  const whoHtml = `
     <div class="avatar sm">${esc(initials(me.full_name))}</div>
     <strong>${esc(me.full_name)}</strong>`;
+  $("who").innerHTML = whoHtml;
+  $("examwho").innerHTML = whoHtml;
   home();
 })();
 
@@ -61,7 +63,12 @@ async function home() {
     .order("started_at", { ascending: false });
   if (error) return fail(error);
 
-  const open = rows.find((r) => !r.submitted_at && new Date(r.deadline) > new Date());
+  // An exam that has not been submitted keeps the candidate on the exam page
+  // (this is what happens after a refresh). An expired one is submitted for them.
+  const open = rows.find((r) => !r.submitted_at);
+  if (open) return openAttempt(open.id, true);
+
+  leaveExam();
   const past = rows.filter((r) => r.submitted_at);
 
   view.innerHTML = `
@@ -69,7 +76,7 @@ async function home() {
       <h2 style="margin-top:0">Welcome, ${esc(me.full_name)}</h2>
       <p class="muted">The exam has four sections. Start any section, finish them in any order, then submit.</p>
       <div class="row">
-        <button id="start">${open ? "Resume your exam" : "Start a new practice exam"}</button>
+        <button id="start">Start a new practice exam</button>
         <button class="ghost" onclick="changePasswordModal()">Change password</button>
       </div>
     </div>
@@ -104,7 +111,7 @@ async function home() {
 
 /* ---------- 3. Opening an attempt and the timer ---------- */
 
-async function openAttempt(id) {
+async function openAttempt(id, restore = false) {
   const { data, error } = await sb.rpc("get_attempt", { p_id: id });
   if (error) return fail(error);
 
@@ -114,8 +121,55 @@ async function openAttempt(id) {
 
   if (attempt.submitted) return showResult();
 
+  enterExam();
   startTimer();
-  showSections();
+
+  // After a refresh, go back to the section and question the candidate was on
+  const pos = restore ? readPos() : null;
+  if (pos && pos.sec && SECTIONS.some((s) => s.key === pos.sec)) {
+    showSection(pos.sec, pos.idx);
+  } else {
+    showSections();
+  }
+}
+
+// While an exam is open the header keeps only the logo and the colour toggle
+// (no name, no Log out). Name, progress and timer move to the bar under it.
+function enterExam() {
+  document.body.classList.add("in-exam");
+  $("exambar").hidden = false;
+  updateExamBar();
+}
+
+function leaveExam() {
+  document.body.classList.remove("in-exam");
+  $("exambar").hidden = true;
+  $("timer").textContent = "";
+}
+
+// "34 / 200 answered" in the exam bar
+function updateExamBar() {
+  const total = SECTIONS.reduce((n, s) => n + qs(s.key).length, 0);
+  const answered = SECTIONS.reduce((n, s) => n + answeredIn(s.key), 0);
+  $("examcount").textContent = `${answered} / ${total} answered`;
+}
+
+// Remember which section and question is on screen, so a refresh can return to it
+function savePos(sec, idx) {
+  try {
+    sessionStorage.setItem("exam-pos", JSON.stringify({ id: attempt.id, sec, idx }));
+  } catch (e) {
+    // storage not available: a refresh returns to the section cards instead
+  }
+}
+
+function readPos() {
+  try {
+    const p = JSON.parse(sessionStorage.getItem("exam-pos"));
+    return p && p.id === attempt.id ? p : null;
+  } catch (e) {
+    return null;
+  }
 }
 
 // Counts down to the attempt's deadline and submits automatically at zero
@@ -150,6 +204,8 @@ const answeredIn = (k) => qs(k).filter((q) => answers[q.id] !== undefined).lengt
 /* ---------- 4. Section cards ---------- */
 
 function showSections() {
+  savePos(null, 0);
+
   // Submit unlocks once every section that has questions is marked completed
   const all = SECTIONS.every((s) => done[s.key] || !qs(s.key).length);
 
@@ -183,12 +239,44 @@ function showSections() {
     </div>`;
 
   $("sub").onclick = async () => {
-    const ok = await confirmBox("Submit your exam? You can't change your answers afterwards.", {
-      title: "Submit exam",
-      confirmText: "Submit",
-    });
-    if (ok) finish(false);
+    if (await confirmSubmit()) finish(false);
   };
+}
+
+// Before submitting: answered and unanswered questions in each section
+function confirmSubmit() {
+  let answered = 0;
+  let unanswered = 0;
+
+  const rows = SECTIONS.map((s) => {
+    const t = qs(s.key).length;
+    const a = answeredIn(s.key);
+    answered += a;
+    unanswered += t - a;
+
+    return `
+      <div class="sum-row">
+        <span>${s.label}</span>
+        <span><b class="sum-ok">${a}</b> answered &middot; <b class="${t - a ? "sum-warn" : "sum-ok"}">${t - a}</b> unanswered</span>
+      </div>`;
+  }).join("");
+
+  return showModal({
+    title: "Submit your exam?",
+    body: `
+      <div class="sum">
+        ${rows}
+        <div class="sum-row sum-total">
+          <span>Total</span>
+          <span><b class="sum-ok">${answered}</b> answered &middot; <b class="${unanswered ? "sum-warn" : "sum-ok"}">${unanswered}</b> unanswered</span>
+        </div>
+      </div>
+      <p style="margin-top:14px">${unanswered ? `You still have <b>${unanswered}</b> unanswered question(s). ` : ""}You can't change your answers after you submit.</p>`,
+    actions: [
+      { label: "Go back", value: false, cls: "ghost", cancel: true },
+      { label: "Submit exam", value: true },
+    ],
+  });
 }
 
 // Opens a section at its first unanswered question
@@ -207,6 +295,7 @@ function showSection(key, idx = 0) {
   const list = qs(key);
   curSec = key;
   curIdx = Math.min(Math.max(idx, 0), Math.max(list.length - 1, 0));
+  savePos(key, curIdx);
 
   const head = `
     <div class="row sec-head">
@@ -279,6 +368,7 @@ function pick(qid, j, input) {
   const dot = document.querySelectorAll(".dot")[curIdx];
   if (dot) dot.classList.add("ans");
   if ($("qans")) $("qans").textContent = `${answeredIn(curSec)} answered`;
+  updateExamBar();
 
   queueSave();
 }
@@ -351,7 +441,7 @@ const ICON_DOC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const ICON_CHEV = `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
 
 function showResult() {
-  $("timer").textContent = "";
+  leaveExam();
   const sc = attempt.scores;
 
   // Start every review collapsed, showing everything
